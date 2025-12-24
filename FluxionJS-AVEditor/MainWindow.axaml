@@ -1,0 +1,464 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d"
+        x:Class="FluxionJS_AVEditor.MainWindow"
+        Title="Fluxion Scene Editor"
+        Width="1200"
+        Height="700"
+        Background="{DynamicResource App.BackgroundBrush}"
+        Foreground="{DynamicResource App.TextBrush}">
+    <Window.Styles>
+        <Style Selector="TextBlock.propLabelStyle">
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="0,0,8,0"/>
+            <!-- Use main text brush so labels are readable in dark mode -->
+            <Setter Property="Foreground" Value="{DynamicResource App.TextBrush}"/>
+            <Setter Property="FontSize" Value="12"/>
+        </Style>
+        <Style Selector="TextBox.propTextBoxStyle">
+            <Setter Property="MinWidth" Value="80"/>
+            <Setter Property="Margin" Value="0,2,0,2"/>
+            <Setter Property="Padding" Value="6,3"/>
+        </Style>
+        <Style Selector="CheckBox.propCheckBoxStyle">
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="0,2,0,2"/>
+            <!-- Ensure checkbox caption is readable -->
+            <Setter Property="Foreground" Value="{DynamicResource App.TextBrush}"/>
+        </Style>
+        <Style Selector="Border.propGroupBoxStyle">
+            <Setter Property="Margin" Value="0,0,0,10"/>
+            <Setter Property="Padding" Value="8"/>
+        </Style>
+        <Style Selector="Button.colorSwatchButtonStyle">
+            <Setter Property="Width" Value="24"/>
+            <Setter Property="Height" Value="24"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Margin" Value="0,2,6,2"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource App.BorderBrush}"/>
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
+        <!-- Make small helper text blocks readable -->
+        <Style Selector="TextBlock.subtleText">
+            <Setter Property="Foreground" Value="{DynamicResource App.TextBrush}"/>
+        </Style>
+    </Window.Styles>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Top toolbar substitute -->
+        <DockPanel Grid.Row="0">
+            <StackPanel Orientation="Horizontal" DockPanel.Dock="Top" Spacing="6">
+                <TextBlock Margin="8,0" VerticalAlignment="Center">Scene Name:</TextBlock>
+                <TextBox x:Name="SceneNameTextBox" Width="200"/>
+                <Separator/>
+
+                <TextBlock Margin="8,0" VerticalAlignment="Center">Target W:</TextBlock>
+                <TextBox x:Name="TargetWidthTextBox" Width="70" Text="1920"/>
+                <TextBlock Margin="8,0" VerticalAlignment="Center">H:</TextBlock>
+                <TextBox x:Name="TargetHeightTextBox" Width="70" Text="1080"/>
+                <Separator/>
+
+                <TextBlock Margin="8,0" VerticalAlignment="Center">Camera X:</TextBlock>
+                <TextBox x:Name="CameraXTextBox" Width="80"/>
+                <TextBlock Margin="8,0" VerticalAlignment="Center">Y:</TextBlock>
+                <TextBox x:Name="CameraYTextBox" Width="80"/>
+                <TextBlock Margin="8,0" VerticalAlignment="Center">Zoom:</TextBlock>
+                <TextBox x:Name="CameraZoomTextBox" Width="80"/>
+                <Separator/>
+
+                <Button x:Name="NewSceneButton" Content="New Scene" Click="NewSceneButton_Click"/>
+                <Button x:Name="ExportButton" Content="Export Scene" Click="ExportButton_Click"/>
+                <Separator/>
+
+                <Button x:Name="OpenProjectFolderButton" Content="Open Project Folder" Click="OpenProjectFolderButton_Click"/>
+                <Separator/>
+
+                <!-- Removed individual engine buttons; moved to Settings -->
+                <Button x:Name="SettingsButton" Content="Settings" Click="SettingsButton_Click"/>
+                <Separator/>
+                <TextBlock Margin="6,0" VerticalAlignment="Center" Foreground="{DynamicResource App.SubtleTextBrush}" Text="Engine:"/>
+                <TextBlock x:Name="EngineFolderPathTextBlock" Width="220" VerticalAlignment="Center" Foreground="{DynamicResource App.MutedTextBrush}" TextTrimming="CharacterEllipsis" Text="(none)"/>
+            </StackPanel>
+        </DockPanel>
+
+        <!-- Main editor area -->
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="260" MinWidth="200"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*" MinWidth="400"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="340" MinWidth="240"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Left sidebar: project + hierarchy -->
+            <DockPanel Grid.Column="0" Margin="8">
+                <!-- Project group substitute -->
+                <Border Classes="propGroupBoxStyle" DockPanel.Dock="Top" Margin="0,0,0,8" Background="{DynamicResource App.PanelBrush}" BorderBrush="{DynamicResource App.BorderBrush}" BorderThickness="1" CornerRadius="4">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Top" Margin="6" FontWeight="SemiBold" Text="Project"/>
+                        <DockPanel Margin="6">
+                            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,6">
+                                <Button Content="Refresh" Click="RefreshProjectButton_Click" Margin="0,0,8,0"/>
+                                <TextBlock Text="Folder:" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                <TextBlock x:Name="ProjectFolderPathTextBlock" VerticalAlignment="Center" Text="(none)" TextWrapping="Wrap"/>
+                            </StackPanel>
+                            <TreeView x:Name="ProjectTreeView" DoubleTapped="ProjectTreeView_MouseDoubleClick" KeyDown="ProjectTreeView_KeyDown"/>
+                        </DockPanel>
+                    </DockPanel>
+                </Border>
+
+                <!-- Shortcuts group substitute -->
+                <Border x:Name="ShortcutsPanel" Classes="propGroupBoxStyle" DockPanel.Dock="Top" Margin="0,0,0,8" Background="{DynamicResource App.PanelBrush}" BorderBrush="{DynamicResource App.BorderBrush}" BorderThickness="1" CornerRadius="4">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Top" Margin="6" FontWeight="SemiBold" Text="Shortcuts"/>
+                        <StackPanel Margin="6">
+                            <TextBlock Foreground="{DynamicResource App.SubtleTextBrush}" Text="Ctrl+N  - New Scene"/>
+                            <TextBlock Foreground="{DynamicResource App.SubtleTextBrush}" Text="Ctrl+O  - Open Scene"/>
+                            <TextBlock Foreground="{DynamicResource App.SubtleTextBrush}" Text="Ctrl+S  - Save Scene"/>
+                            <TextBlock Foreground="{DynamicResource App.SubtleTextBrush}" Text="Ctrl+C  - Copy Selected"/>
+                            <TextBlock Foreground="{DynamicResource App.SubtleTextBrush}" Text="Ctrl+V  - Paste"/>
+                            <TextBlock Foreground="{DynamicResource App.SubtleTextBrush}" Text="Del    - Delete Selected"/>
+                            <TextBlock Foreground="{DynamicResource App.SubtleTextBrush}" Text="Ctrl+/  - Toggle this panel"/>
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+
+                <StackPanel Orientation="Horizontal" DockPanel.Dock="Top" Margin="0,0,0,8" HorizontalAlignment="Left">
+                    <Button x:Name="AddElementButton" Content="+" FontSize="16" FontWeight="Bold" Width="28" Height="28" Padding="0" Click="AddElementButton_Click" ToolTip.Tip="Add Element">
+                        <Button.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem Header="Sprite" Click="AddSpriteMenuItem_Click"/>
+                                <MenuItem Header="Animated Sprite" Click="AddAnimatedSpriteMenuItem_Click"/>
+                                <MenuItem Header="Text" Click="AddTextMenuItem_Click"/>
+                                <MenuItem Header="Audio" Click="AddAudioMenuItem_Click"/>
+                                <MenuItem Header="Clickable" Click="AddClickableMenuItem_Click"/>
+                            </ContextMenu>
+                        </Button.ContextMenu>
+                    </Button>
+                </StackPanel>
+                <TreeView x:Name="HierarchyTreeView" SelectionChanged="HierarchyTreeView_SelectedItemChanged"/>
+            </DockPanel>
+
+            <GridSplitter Grid.Column="1" Width="6" HorizontalAlignment="Center" VerticalAlignment="Stretch" Background="{DynamicResource App.GridSplitterBrush}"/>
+
+            <!-- Visual editor -->
+            <Grid Grid.Column="2" Margin="8">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock VerticalAlignment="Center" Margin="0,0,8,0">Zoom</TextBlock>
+                    <Slider x:Name="ZoomSlider" Minimum="0.25" Maximum="3" Value="1" Width="200" ValueChanged="ZoomSlider_ValueChanged"/>
+                    <Button Content="Center Camera" Margin="8,0,0,0" Click="CenterCameraButton_Click"/>
+                    <Separator Margin="8,0"/>
+                    <CheckBox x:Name="ShowGridCheckBox" Content="Grid" IsChecked="True" VerticalAlignment="Center" Checked="ShowGridCheckBox_Changed" Unchecked="ShowGridCheckBox_Changed"/>
+                    <TextBlock VerticalAlignment="Center" Margin="8,0,4,0">Grid(px)</TextBlock>
+                    <TextBox x:Name="GridSpacingTextBox" Width="60" Text="64" LostFocus="GridSpacingTextBox_LostFocus"/>
+                </StackPanel>
+
+                <ScrollViewer Grid.Row="1" Background="{DynamicResource App.PanelBrush}">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="24"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="24"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Corner -->
+                        <Border Grid.Row="0" Grid.Column="0" Background="{DynamicResource App.PanelAltBrush}" BorderBrush="{DynamicResource App.BorderBrush}" BorderThickness="0,0,1,1"/>
+
+                        <!-- Top ruler -->
+                        <Canvas x:Name="RulerTopCanvas" Grid.Row="0" Grid.Column="1" Height="24" Background="{DynamicResource App.PanelAltBrush}"/>
+
+                        <!-- Left ruler -->
+                        <Canvas x:Name="RulerLeftCanvas" Grid.Row="1" Grid.Column="0" Width="24" Background="{DynamicResource App.PanelAltBrush}"/>
+
+                        <!-- Scene area (layered canvases) -->
+                        <Grid Grid.Row="1" Grid.Column="1" ClipToBounds="True" Background="{DynamicResource App.SurfaceBrush}">
+                            <Canvas x:Name="GridCanvas" Background="Transparent" IsHitTestVisible="False"/>
+                            <Canvas x:Name="ContentCanvas" Background="Transparent" IsHitTestVisible="False"/>
+                            <Canvas x:Name="GizmoCanvas" Background="Transparent" Focusable="True"
+                                    PointerWheelChanged="EditorCanvas_MouseWheel"
+                                    PointerPressed="EditorCanvas_MouseDown"
+                                    PointerReleased="EditorCanvas_MouseUp"
+                                    PointerMoved="EditorCanvas_MouseMove"
+                                    KeyDown="EditorCanvas_KeyDown"/>
+                        </Grid>
+                    </Grid>
+                </ScrollViewer>
+            </Grid>
+
+            <GridSplitter Grid.Column="3" Width="6" HorizontalAlignment="Center" VerticalAlignment="Stretch" Background="{DynamicResource App.GridSplitterBrush}"/>
+
+            <!-- Properties panel (use Border instead of GroupBox) -->
+            <Border Grid.Column="4" Margin="8" Background="{DynamicResource App.PanelBrush}" BorderBrush="{DynamicResource App.BorderBrush}" BorderThickness="1" CornerRadius="4">
+                <DockPanel LastChildFill="True">
+                    <TextBlock DockPanel.Dock="Top" FontWeight="SemiBold" Foreground="{DynamicResource App.TextBrush}" Margin="10,8,10,6" Text="Properties"/>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="10,0,10,10">
+                        <StackPanel>
+                            <Border x:Name="ElementPropsGroup" Classes="propGroupBoxStyle" Background="{DynamicResource App.PanelBrush}" BorderBrush="{DynamicResource App.BorderBrush}" BorderThickness="1" CornerRadius="4">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Top" Margin="0,0,0,8" FontWeight="SemiBold" Text="Element"/>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="90"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                        </Grid.RowDefinitions>
+
+                                        <TextBlock Grid.Row="0" Grid.Column="0" Classes="propLabelStyle" Text="Name"/>
+                                        <TextBox Grid.Row="0" Grid.Column="1" x:Name="PropNameTextBox" Classes="propTextBoxStyle" LostFocus="PropTextBox_LostFocus"/>
+
+                                        <TextBlock Grid.Row="1" Grid.Column="0" Classes="propLabelStyle" Text="Type"/>
+                                        <TextBlock Grid.Row="1" Grid.Column="1" x:Name="PropTypeTextBlock" VerticalAlignment="Center" Foreground="{DynamicResource App.TextBrush}"/>
+
+                                        <TextBlock Grid.Row="2" Grid.Column="0" Classes="propLabelStyle" Text="Active"/>
+                                        <CheckBox Grid.Row="2" Grid.Column="1" x:Name="PropActiveCheckBox" Classes="propCheckBoxStyle" Content="Element is active" Checked="PropCheckBox_Changed" Unchecked="PropCheckBox_Changed"/>
+                                    </Grid>
+                                </DockPanel>
+                            </Border>
+
+                            <Border x:Name="TransformPropsGroup" Classes="propGroupBoxStyle" Background="{DynamicResource App.PanelBrush}" BorderBrush="{DynamicResource App.BorderBrush}" BorderThickness="1" CornerRadius="4">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Top" Margin="0,0,0,8" FontWeight="SemiBold" Text="Transform"/>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="60"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="60"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                        </Grid.RowDefinitions>
+
+                                        <TextBlock Grid.Row="0" Grid.Column="0" Classes="propLabelStyle" Text="X"/>
+                                        <TextBox Grid.Row="0" Grid.Column="1" x:Name="PropXTextBox" Classes="propTextBoxStyle" LostFocus="PropTextBox_LostFocus"/>
+                                        <TextBlock Grid.Row="0" Grid.Column="2" Classes="propLabelStyle" Text="Y"/>
+                                        <TextBox Grid.Row="0" Grid.Column="3" x:Name="PropYTextBox" Classes="propTextBoxStyle" LostFocus="PropTextBox_LostFocus"/>
+
+                                        <TextBlock Grid.Row="1" Grid.Column="0" Classes="propLabelStyle" Text="Width"/>
+                                        <TextBox Grid.Row="1" Grid.Column="1" x:Name="PropWidthTextBox" Classes="propTextBoxStyle" LostFocus="PropTextBox_LostFocus"/>
+                                        <TextBlock Grid.Row="1" Grid.Column="2" Classes="propLabelStyle" Text="Height"/>
+                                        <TextBox Grid.Row="1" Grid.Column="3" x:Name="PropHeightTextBox" Classes="propTextBoxStyle" LostFocus="PropTextBox_LostFocus"/>
+
+                                        <TextBlock Grid.Row="2" Grid.Column="0" Classes="propLabelStyle" Text="Layer"/>
+                                        <TextBox Grid.Row="2" Grid.Column="1" x:Name="PropLayerTextBox" Classes="propTextBoxStyle" LostFocus="PropTextBox_LostFocus"/>
+                                        <TextBlock Grid.Row="2" Grid.Column="2" Classes="propLabelStyle" Text="Opacity" ToolTip.Tip="0=invisible, 255=visible"/>
+                                        <TextBox Grid.Row="2" Grid.Column="3" x:Name="PropOpacityTextBox" Classes="propTextBoxStyle" ToolTip.Tip="0 = invisible, 255 = fully visible" LostFocus="PropTextBox_LostFocus"/>
+
+                                        <Slider Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="4" x:Name="PropOpacitySlider" Minimum="0" Maximum="255" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="OpacitySlider_ValueChanged" Margin="0,4,0,0"/>
+                                    </Grid>
+                                </DockPanel>
+                            </Border>
+
+                            <Border x:Name="SpritePropsGroup" Classes="propGroupBoxStyle" Background="{DynamicResource App.PanelBrush}" BorderBrush="{DynamicResource App.BorderBrush}" BorderThickness="1" CornerRadius="4">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Top" Margin="0,0,0,8" FontWeight="SemiBold" Text="Sprite"/>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="90"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Row="0" Grid.Column="0" Classes="propLabelStyle" Text="Image Src"/>
+                                        <TextBox Grid.Row="0" Grid.Column="1" x:Name="PropImageSrcTextBox" Classes="propTextBoxStyle" LostFocus="PropTextBox_LostFocus"/>
+                                    </Grid>
+                                </DockPanel>
+                            </Border>
+
+                            <Border x:Name="AnimatedSpritePropsGroup" Classes="propGroupBoxStyle" Background="{DynamicResource App.PanelBrush}" BorderBrush="{DynamicResource App.BorderBrush}" BorderThickness="1" CornerRadius="4">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Top" Margin="0,0,0,8" FontWeight="SemiBold" Text="Animated Sprite"/>
+                                    <StackPanel>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="90"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0" Classes="propLabelStyle" Text="Spritesheet"/>
+                                            <TextBox Grid.Column="1" x:Name="PropAnimImageSrcTextBox" Classes="propTextBoxStyle" LostFocus="PropTextBox_LostFocus"/>
+                                        </Grid>
+                                        <Grid Margin="0,4,0,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="90"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0" Classes="propLabelStyle" Text="Frame W/H"/>
+                                            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                                <TextBox x:Name="PropFrameWidthTextBox" Classes="propTextBoxStyle" Width="60" LostFocus="PropTextBox_LostFocus"/>
+                                                <TextBlock Text="x" VerticalAlignment="Center" Margin="4,0" Foreground="{DynamicResource App.TextBrush}"/>
+                                                <TextBox x:Name="PropFrameHeightTextBox" Classes="propTextBoxStyle" Width="60" LostFocus="PropTextBox_LostFocus"/>
+                                            </StackPanel>
+                                        </Grid>
+
+                                        <TextBlock Text="Animations" Classes="propLabelStyle" Margin="0,8,0,4"/>
+                                        <ListBox x:Name="AnimationsListBox" Height="80" SelectionChanged="AnimationsListBox_SelectionChanged"/>
+                                        <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                                            <Button Content="+ Add" Width="60" Click="AddAnimationButton_Click"/>
+                                            <Button Content="- Remove" Width="60" Margin="4,0,0,0" Click="RemoveAnimationButton_Click"/>
+                                        </StackPanel>
+
+                                        <Border x:Name="SelectedAnimationPropsGroup" Margin="0,8,0,0" Padding="4" Background="{DynamicResource App.PanelBrush}" BorderBrush="{DynamicResource App.BorderBrush}" BorderThickness="1" CornerRadius="4">
+                                            <DockPanel>
+                                                <TextBlock DockPanel.Dock="Top" Margin="0,0,0,8" FontWeight="SemiBold" Text="Animation Properties"/>
+                                                <StackPanel>
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="70"/>
+                                                            <ColumnDefinition Width="*"/>
+                                                        </Grid.ColumnDefinitions>
+                                                        <TextBlock Grid.Column="0" Classes="propLabelStyle" Text="Name"/>
+                                                        <TextBox Grid.Column="1" x:Name="PropAnimNameTextBox" Classes="propTextBoxStyle" LostFocus="AnimationPropTextBox_LostFocus"/>
+                                                    </Grid>
+                                                    <TextBlock Text="Frames" Classes="propLabelStyle" Margin="0,4,0,2"/>
+                                                    <ListBox x:Name="FramesListBox" Height="80" SelectionChanged="FramesListBox_SelectionChanged"/>
+                                                    <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                                                        <Button x:Name="AddFrameButton" Content="+ Add" Width="60" Click="AddFrameButton_Click"/>
+                                                        <Button x:Name="RemoveFrameButton" Content="- Remove" Width="60" Margin="4,0,0,0" Click="RemoveFrameButton_Click"/>
+                                                    </StackPanel>
+                                                    <Grid x:Name="SelectedFrameEditorGrid" Margin="0,4,0,0" IsVisible="False">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="70"/>
+                                                            <ColumnDefinition Width="*"/>
+                                                        </Grid.ColumnDefinitions>
+                                                        <TextBlock Grid.Column="0" Classes="propLabelStyle" Text="Value"/>
+                                                        <TextBox Grid.Column="1" x:Name="PropFrameValueTextBox" Classes="propTextBoxStyle" LostFocus="FrameValueTextBox_LostFocus"/>
+                                                    </Grid>
+                                                    <Grid Margin="0,4,0,0">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="70"/>
+                                                            <ColumnDefinition Width="*"/>
+                                                        </Grid.ColumnDefinitions>
+                                                        <TextBlock Grid.Column="0" Classes="propLabelStyle" Text="Speed"/>
+                                                        <TextBox Grid.Column="1" x:Name="PropAnimSpeedTextBox" Classes="propTextBoxStyle" Width="60" HorizontalAlignment="Left" ToolTip.Tip="Seconds per frame" LostFocus="AnimationPropTextBox_LostFocus"/>
+                                                    </Grid>
+                                                    <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                                                        <CheckBox x:Name="PropAnimLoopCheckBox" Classes="propCheckBoxStyle" Content="Loop" Margin="0,0,14,0" Checked="AnimationPropCheckBox_Changed" Unchecked="AnimationPropCheckBox_Changed"/>
+                                                        <CheckBox x:Name="PropAnimAutoplayCheckBox" Classes="propCheckBoxStyle" Content="Autoplay" Checked="AnimationPropCheckBox_Changed" Unchecked="AnimationPropCheckBox_Changed"/>
+                                                    </StackPanel>
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </Border>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+
+                            <Border x:Name="TextPropsGroup" Classes="propGroupBoxStyle" Background="{DynamicResource App.PanelBrush}" BorderBrush="{DynamicResource App.BorderBrush}" BorderThickness="1" CornerRadius="4">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Top" Margin="0,0,0,8" FontWeight="SemiBold" Text="Text"/>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="90"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="70"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                        </Grid.RowDefinitions>
+
+                                        <TextBlock Grid.Row="0" Grid.Column="0" Classes="propLabelStyle" Text="Content"/>
+                                        <TextBox Grid.Row="0" Grid.Column="1" Grid.ColumnSpan="3" x:Name="PropTextContentTextBox" Classes="propTextBoxStyle" LostFocus="PropTextBox_LostFocus"/>
+
+                                        <TextBlock Grid.Row="1" Grid.Column="0" Classes="propLabelStyle" Text="Font"/>
+                                        <TextBox Grid.Row="1" Grid.Column="1" x:Name="PropFontFamilyTextBox" Classes="propTextBoxStyle" LostFocus="PropTextBox_LostFocus"/>
+
+                                        <TextBlock Grid.Row="1" Grid.Column="2" Classes="propLabelStyle" Text="Size"/>
+                                        <TextBox Grid.Row="1" Grid.Column="3" x:Name="PropFontSizeTextBox" Classes="propTextBoxStyle" LostFocus="PropTextBox_LostFocus"/>
+
+                                        <TextBlock Grid.Row="2" Grid.Column="0" Classes="propLabelStyle" Text="Color"/>
+                                        <StackPanel Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="3" Orientation="Horizontal">
+                                            <Button x:Name="PropTextColorSwatchButton" Classes="colorSwatchButtonStyle" Click="ColorSwatchButton_Click" ToolTip.Tip="Pick color">
+                                                <Border CornerRadius="4" BorderThickness="1" BorderBrush="{DynamicResource App.BorderBrush}">
+                                                    <Border.Background>
+                                                        <SolidColorBrush Color="White"/>
+                                                    </Border.Background>
+                                                </Border>
+                                            </Button>
+
+                                            <TextBox x:Name="PropTextColorTextBox" Classes="propTextBoxStyle" MinWidth="120" VerticalAlignment="Center" LostFocus="PropTextBox_LostFocus" TextChanged="PropTextColorTextBox_TextChanged"/>
+
+                                            <Popup x:Name="ColorPickerPopup" PlacementTarget="{Binding #PropTextColorTextBox}" Placement="Bottom">
+                                                <Border Padding="8" Background="{DynamicResource App.PanelAltBrush}" BorderBrush="{DynamicResource App.BorderBrush}" BorderThickness="1">
+                                                    <TextBlock Text="Color picker flyout placeholder"/>
+                                                </Border>
+                                            </Popup>
+                                        </StackPanel>
+                                    </Grid>
+                                </DockPanel>
+                            </Border>
+
+                            <Border x:Name="AudioPropsGroup" Classes="propGroupBoxStyle" Background="{DynamicResource App.PanelBrush}" BorderBrush="{DynamicResource App.BorderBrush}" BorderThickness="1" CornerRadius="4">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Top" Margin="0,0,0,8" FontWeight="SemiBold" Text="Audio"/>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="90"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                        </Grid.RowDefinitions>
+
+                                        <TextBlock Grid.Row="0" Grid.Column="0" Classes="propLabelStyle" Text="Audio Src"/>
+                                        <TextBox Grid.Row="0" Grid.Column="1" x:Name="PropAudioSrcTextBox" Classes="propTextBoxStyle" LostFocus="PropTextBox_LostFocus"/>
+
+                                        <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="0,4,0,0">
+                                            <CheckBox x:Name="PropAudioLoopCheckBox" Classes="propCheckBoxStyle" Content="Loop" Margin="0,0,14,0" Checked="PropCheckBox_Changed" Unchecked="PropCheckBox_Changed"/>
+                                            <CheckBox x:Name="PropAudioAutoplayCheckBox" Classes="propCheckBoxStyle" Content="Autoplay" Checked="PropCheckBox_Changed" Unchecked="PropCheckBox_Changed"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </DockPanel>
+                            </Border>
+
+                            <Border x:Name="ClickablePropsGroup" Classes="propGroupBoxStyle" Background="{DynamicResource App.PanelBrush}" BorderBrush="{DynamicResource App.BorderBrush}" BorderThickness="1" CornerRadius="4">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Top" Margin="0,0,0,8" FontWeight="SemiBold" Text="Clickable"/>
+                                    <StackPanel>
+                                        <CheckBox x:Name="PropHasClickableCheckBox" Classes="propCheckBoxStyle" Content="Has clickable area" Checked="PropCheckBox_Changed" Unchecked="PropCheckBox_Changed"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+
+                            <StackPanel x:Name="PropsButtonsPanel" Orientation="Horizontal" Margin="0,6,0,0">
+                                <Button Content="Remove Element" Click="RemoveElementButton_Click"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+        </Grid>
+
+        <!-- Status bar substitute -->
+        <Border Grid.Row="2" Background="{DynamicResource App.PanelBrush}" BorderBrush="{DynamicResource App.BorderBrush}" BorderThickness="1,1,1,0">
+            <StackPanel Orientation="Horizontal" Margin="6">
+                <TextBlock x:Name="StatusTextBlock" Text="Ready"/>
+            </StackPanel>
+        </Border>
+    </Grid>
+</Window>

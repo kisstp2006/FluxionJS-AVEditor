@@ -1,0 +1,25 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- Streamlined Dark Theme resources -->
+  <Color x:Key="Color.Background">#151515</Color>
+  <Color x:Key="Color.Surface">#1D1D1D</Color>
+  <Color x:Key="Color.Panel">#202020</Color>
+  <Color x:Key="Color.PanelAlt">#252525</Color>
+  <Color x:Key="Color.Border">#2F2F2F</Color>
+  <Color x:Key="Color.Text">#EAEAEA</Color>
+  <Color x:Key="Color.SubtleText">#BDBDBD</Color>
+  <Color x:Key="Color.MutedText">#9E9E9E</Color>
+  <Color x:Key="Color.Accent">#4CC2FF</Color>
+  <Color x:Key="Color.GridSplitter">#2A2A2A</Color>
+
+  <SolidColorBrush x:Key="App.BackgroundBrush" Color="{DynamicResource Color.Background}"/>
+  <SolidColorBrush x:Key="App.SurfaceBrush" Color="{DynamicResource Color.Surface}"/>
+  <SolidColorBrush x:Key="App.PanelBrush" Color="{DynamicResource Color.Panel}"/>
+  <SolidColorBrush x:Key="App.PanelAltBrush" Color="{DynamicResource Color.PanelAlt}"/>
+  <SolidColorBrush x:Key="App.BorderBrush" Color="{DynamicResource Color.Border}"/>
+  <SolidColorBrush x:Key="App.TextBrush" Color="{DynamicResource Color.Text}"/>
+  <SolidColorBrush x:Key="App.SubtleTextBrush" Color="{DynamicResource Color.SubtleText}"/>
+  <SolidColorBrush x:Key="App.MutedTextBrush" Color="{DynamicResource Color.MutedText}"/>
+  <SolidColorBrush x:Key="App.AccentBrush" Color="{DynamicResource Color.Accent}"/>
+  <SolidColorBrush x:Key="App.GridSplitterBrush" Color="{DynamicResource Color.GridSplitter}"/>
+</ResourceDictionary>
